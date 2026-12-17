@@ -1,0 +1,1976 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Школа — расписание и звонки</title>
+  <style>
+    :root {
+      --bg: #0f1219;
+      --surface: #181d27;
+      --surface-2: #222938;
+      --text: #f3f6fc;
+      --muted: #98a2b3;
+      --accent: #6c8cff;
+      --accent-soft: rgba(108, 140, 255, 0.16);
+      --green: #38d39f;
+      --green-soft: rgba(56, 211, 159, 0.16);
+      --amber: #ffb84d;
+      --amber-soft: rgba(255, 184, 77, 0.16);
+      --danger: #ff6b7a;
+      --danger-soft: rgba(255, 107, 122, 0.14);
+      --border: rgba(255, 255, 255, 0.08);
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at top right, rgba(108, 140, 255, 0.16), transparent 36%),
+        radial-gradient(circle at top left, rgba(56, 211, 159, 0.1), transparent 30%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px 14px 96px;
+    }
+
+    @keyframes screenFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes itemSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes dutyPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(255, 184, 77, 0.35);
+      }
+      50% {
+        box-shadow: 0 0 0 6px rgba(255, 184, 77, 0);
+      }
+    }
+
+    @keyframes shimmer {
+      0% {
+        background-position: -200% 0;
+      }
+      100% {
+        background-position: 200% 0;
+      }
+    }
+
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      transition: opacity 0.2s ease;
+    }
+
+    .clock-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+      animation: screenFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      transition: border-color 0.25s ease, transform 0.2s ease;
+    }
+
+    .hero {
+      background: linear-gradient(150deg, #1d2536 0%, #151a24 100%);
+      border: 1px solid rgba(108, 140, 255, 0.25);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+    }
+
+    .hero-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .badge.lesson {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .badge.break {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .badge.idle {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .duty-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .duty-pill.today {
+      background: var(--amber-soft);
+      border-color: rgba(255, 184, 77, 0.45);
+      color: var(--amber);
+      animation: dutyPulse 2.4s ease-in-out infinite;
+    }
+
+    .hero-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin: 0 0 4px;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-sub {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0 0 14px;
+    }
+
+    .timer-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .timer {
+      font-size: 32px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+    }
+
+    .timer-label {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .progress {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--green), var(--accent));
+      background-size: 200% 100%;
+      border-radius: 999px;
+      transition: width 0.5s linear;
+      animation: shimmer 4s linear infinite;
+    }
+
+    .next-line {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0 0 12px;
+      line-height: 1.35;
+    }
+
+    .desc-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .desc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .desc-text {
+      font-size: 14px;
+      line-height: 1.45;
+      margin: 0;
+      white-space: pre-wrap;
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .form-grid .full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 68px;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease, color 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.95);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0b0e14;
+      width: 100%;
+    }
+
+    .btn-soft {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      padding: 6px 9px;
+      font-size: 12px;
+    }
+
+    .btn-absent {
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .btn-absent.active {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: rgba(255, 107, 122, 0.45);
+    }
+
+    .days {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .day-btn {
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 4px;
+      border-radius: 11px;
+      font-size: 13px;
+    }
+
+    .day-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(108, 140, 255, 0.45);
+    }
+
+    .week-tools {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+      padding: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .week-tools select {
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      animation: itemSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: opacity 0.25s ease, border-color 0.25s ease, background 0.25s ease, transform 0.2s ease;
+    }
+
+    .item.now {
+      border-color: var(--accent);
+      background: rgba(108, 140, 255, 0.1);
+    }
+
+    .item.absent {
+      opacity: 0.58;
+      border-style: dashed;
+      border-color: rgba(255, 107, 122, 0.45);
+      background: rgba(255, 107, 122, 0.06);
+    }
+
+    .item.absent .item-title {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .absent-tag {
+      display: inline-block;
+      margin-left: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      vertical-align: middle;
+      text-decoration: none;
+    }
+
+    .item-left {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .num {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.07);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .item-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin: 0 0 2px;
+      transition: color 0.2s ease;
+    }
+
+    .item-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .item-desc {
+      font-size: 13px;
+      color: #d0d7e2;
+      margin: 6px 0 0;
+      white-space: pre-wrap;
+    }
+
+    .item-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .quick-grade-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .grade-chip {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .grade-chip.g5 { background: rgba(56, 211, 159, 0.16); color: var(--green); border-color: rgba(56, 211, 159, 0.35); }
+    .grade-chip.g4 { background: rgba(108, 140, 255, 0.16); color: var(--accent); border-color: rgba(108, 140, 255, 0.35); }
+    .grade-chip.g3 { background: rgba(255, 184, 77, 0.16); color: var(--amber); border-color: rgba(255, 184, 77, 0.35); }
+    .grade-chip.g2 { background: rgba(255, 107, 122, 0.16); color: var(--danger); border-color: rgba(255, 107, 122, 0.35); }
+
+    .grade-type-toggle {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .grade-type-toggle button {
+      border-radius: 0;
+      padding: 5px 8px;
+      font-size: 11px;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .grade-type-toggle button.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .grade-prompt {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(56, 211, 159, 0.08);
+      border: 1px solid rgba(56, 211, 159, 0.25);
+      animation: itemSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .grade-prompt-title {
+      font-size: 12px;
+      color: var(--green);
+      font-weight: 700;
+      margin: 0 0 8px;
+    }
+
+    .bell-row {
+      display: grid;
+      grid-template-columns: 36px 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+      animation: itemSlideIn 0.22s ease both;
+    }
+
+    .avatar {
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, var(--accent), var(--green));
+      color: #0b0e14;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .profile-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stats-grid.two-col {
+      grid-template-columns: repeat(2, 1fr);
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .stat-box.danger-tint {
+      background: rgba(255, 107, 122, 0.08);
+      border-color: rgba(255, 107, 122, 0.25);
+    }
+
+    .stat-val {
+      font-size: 20px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 2px;
+    }
+
+    .stat-box.danger-tint .stat-val {
+      color: var(--danger);
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-bottom: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    th {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    td.num-cell {
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .grade-pill {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 7px;
+      margin: 1px 2px 1px 0;
+    }
+
+    .grade-pill.g5 { background: rgba(56, 211, 159, 0.16); color: var(--green); }
+    .grade-pill.g4 { background: rgba(108, 140, 255, 0.16); color: var(--accent); }
+    .grade-pill.g3 { background: rgba(255, 184, 77, 0.16); color: var(--amber); }
+    .grade-pill.g2 { background: rgba(255, 107, 122, 0.16); color: var(--danger); }
+
+    .row-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 14px 8px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 82px;
+      transform: translateX(-50%) translateY(10px) scale(0.96);
+      background: #232c3f;
+      color: var(--text);
+      border: 1px solid rgba(108, 140, 255, 0.45);
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+      max-width: calc(100% - 32px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .nav {
+      position: fixed;
+      left: 50%;
+      bottom: 12px;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 500px;
+      background: rgba(24, 29, 39, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 6px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      z-index: 20;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .nav button {
+      background: transparent;
+      color: var(--muted);
+      padding: 9px 4px;
+      font-size: 12px;
+      border-radius: 14px;
+    }
+
+    .nav button.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <h1 id="pageTitle">Главная</h1>
+      <div class="clock-pill" id="liveClock">00:00:00</div>
+    </div>
+
+    <section class="screen active" id="screen-home">
+      <div class="card hero" id="heroCard"></div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>Заполнить расписание на неделю</span>
+          <span id="quickDayHint" style="font-size:12px;color:var(--muted);">Пн</span>
+        </div>
+        <form id="quickForm" class="form-grid">
+          <div>
+            <label for="qDay">День</label>
+            <select id="qDay"></select>
+          </div>
+          <div>
+            <label for="qNum">Номер урока</label>
+            <select id="qNum"></select>
+          </div>
+          <div>
+            <label for="qSubject">Предмет</label>
+            <input id="qSubject" type="text" placeholder="Например, Алгебра" required />
+          </div>
+          <div>
+            <label for="qRoom">Кабинет</label>
+            <input id="qRoom" type="text" placeholder="Каб. 204" />
+          </div>
+          <div class="full">
+            <label for="qDesc">Описание / домашка</label>
+            <textarea id="qDesc" placeholder="Что взять или что задали"></textarea>
+          </div>
+          <div class="full">
+            <button type="submit" class="btn-primary">Сохранить урок</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span id="todayTitle">Уроки на сегодня</span>
+          <button type="button" class="btn-absent hidden" id="toggleDayAbsentBtn">Не был в школе</button>
+        </div>
+        <div class="list" id="todayList"></div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-week">
+      <div class="card">
+        <div class="days" id="dayTabs"></div>
+        <div class="week-tools">
+          <select id="copyTargetDay" aria-label="Куда скопировать"></select>
+          <button type="button" class="btn-soft" id="copyDayBtn">Копировать</button>
+          <button type="button" class="btn-danger" id="clearDayBtn">Очистить</button>
+        </div>
+        <div class="list" id="weekList"></div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-bells">
+      <div class="card">
+        <div class="section-title">
+          <span>Расписание звонков</span>
+          <button type="button" class="btn-soft" id="addBellBtn">+ Урок</button>
+        </div>
+        <div id="bellsList"></div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-profile">
+      <div class="card">
+        <div class="profile-head">
+          <div class="avatar" id="avatarLetter">У</div>
+          <div>
+            <div style="font-size:18px;font-weight:700;" id="profileDisplayName">Ученик</div>
+            <div style="font-size:13px;color:var(--muted);" id="profileDisplayMeta">Укажи класс и школу ниже</div>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label for="pName">Имя</label>
+            <input id="pName" type="text" placeholder="Твоё имя" />
+          </div>
+          <div>
+            <label for="pClass">Класс</label>
+            <input id="pClass" type="text" placeholder="Например, 9А" />
+          </div>
+          <div class="full">
+            <label for="pSchool">Школа</label>
+            <input id="pSchool" type="text" placeholder="Например, Школа №1" />
+          </div>
+          <div class="full">
+            <label for="pDutyDay">День дежурства</label>
+            <select id="pDutyDay">
+              <option value="">Не выбран</option>
+              <option value="0">Понедельник</option>
+              <option value="1">Вторник</option>
+              <option value="2">Среда</option>
+              <option value="3">Четверг</option>
+              <option value="4">Пятница</option>
+            </select>
+          </div>
+          <div class="full">
+            <label for="pBio">Описание профиля / заметка</label>
+            <textarea id="pBio" placeholder="Личная заметка или напоминание"></textarea>
+          </div>
+        </div>
+        <div class="row-btns">
+          <button type="button" class="btn-soft" id="exportBtn">Экспорт JSON</button>
+          <button type="button" class="btn-soft" id="importBtn">Импорт JSON</button>
+        </div>
+        <input type="file" id="importFile" accept=".json,application/json" class="hidden" />
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>Пропуски</span>
+          <span style="font-size:11px;color:var(--muted);font-weight:600;">Уроки и дни</span>
+        </div>
+        <div class="stats-grid two-col" id="absencesSummary"></div>
+        <div class="list" id="absencesList"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>Оценки и статистика</span>
+          <span style="font-size:11px;color:var(--muted);font-weight:600;">Одинаковый вес (Ответ / ДЗ)</span>
+        </div>
+
+        <div class="stats-grid" id="gradesSummary"></div>
+
+        <form id="manualGradeForm" class="form-grid" style="margin-bottom:14px;">
+          <div>
+            <label for="gSubject">Предмет</label>
+            <input id="gSubject" type="text" list="subjectSuggestions" placeholder="Алгебра" required />
+            <datalist id="subjectSuggestions"></datalist>
+          </div>
+          <div>
+            <label for="gType">Тип</label>
+            <select id="gType">
+              <option value="Ответ">Ответ</option>
+              <option value="ДЗ">ДЗ</option>
+            </select>
+          </div>
+          <div class="full">
+            <label>Оценка</label>
+            <div class="quick-grade-row" style="margin-top:0;">
+              <button type="button" class="grade-chip g5" data-manual-grade="5">5</button>
+              <button type="button" class="grade-chip g4" data-manual-grade="4">4</button>
+              <button type="button" class="grade-chip g3" data-manual-grade="3">3</button>
+              <button type="button" class="grade-chip g2" data-manual-grade="2">2</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="table-wrap" id="gradesTableWrap"></div>
+
+        <div class="section-title" style="margin-top:6px;">
+          <span>Последние оценки</span>
+        </div>
+        <div class="list" id="recentGradesList"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <nav class="nav">
+    <button type="button" class="active" data-tab="home">Главная</button>
+    <button type="button" data-tab="week">Неделя</button>
+    <button type="button" data-tab="bells">Звонки</button>
+    <button type="button" data-tab="profile">Профиль</button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = "school_schedule_offline_v3";
+    const DAYS = ["Пн", "Вт", "Ср", "Чт", "Пт"];
+    const FULL_DAYS = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница"];
+    const TITLES = {
+      home: "Главная",
+      week: "Неделя",
+      bells: "Звонки",
+      profile: "Профиль"
+    };
+
+    const defaultState = {
+      profile: {
+        name: "Ученик",
+        grade: "",
+        school: "",
+        bio: "Заполни расписание ниже — всё сохраняется только в твоём браузере."
+      },
+      dutyDay: null,
+      breakNote: "Проветрить класс и подготовиться к следующему уроку.",
+      bells: [
+        { num: 1, start: "08:30", end: "09:15" },
+        { num: 2, start: "09:25", end: "10:10" },
+        { num: 3, start: "10:25", end: "11:10" },
+        { num: 4, start: "11:30", end: "12:15" },
+        { num: 5, start: "12:30", end: "13:15" },
+        { num: 6, start: "13:25", end: "14:10" },
+        { num: 7, start: "14:20", end: "15:05" }
+      ],
+      schedule: {
+        0: [],
+        1: [],
+        2: [],
+        3: [],
+        4: []
+      },
+      grades: [],
+      absences: {}
+    };
+
+    function clone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function getTodayDateKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return y + "-" + m + "-" + d;
+    }
+
+    function normalizeDutyDay(val) {
+      if (val === null || val === undefined || val === "") return null;
+      const n = Number(val);
+      return Number.isInteger(n) && n >= 0 && n <= 4 ? n : null;
+    }
+
+    function normalizeSchedule(raw) {
+      const out = { 0: [], 1: [], 2: [], 3: [], 4: [] };
+      if (!raw || typeof raw !== "object") return out;
+      for (let i = 0; i < 5; i++) {
+        out[i] = Array.isArray(raw[i]) ? raw[i] : [];
+      }
+      return out;
+    }
+
+    function normalizeGrades(raw) {
+      if (!Array.isArray(raw)) return [];
+      return raw
+        .filter((g) => g && g.subject && [2, 3, 4, 5].includes(Number(g.value)))
+        .map((g) => ({
+          id: g.id || String(Date.now() + Math.random()),
+          subject: String(g.subject).trim(),
+          value: Number(g.value),
+          type: g.type === "ДЗ" ? "ДЗ" : "Ответ",
+          date: g.date || getTodayDateKey()
+        }));
+    }
+
+    function normalizeAbsences(raw) {
+      const out = {};
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+      Object.keys(raw).forEach((dateKey) => {
+        const arr = raw[dateKey];
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || !Array.isArray(arr)) return;
+        const nums = Array.from(new Set(arr.map(Number).filter((n) => Number.isInteger(n) && n > 0))).sort((a, b) => a - b);
+        if (nums.length) out[dateKey] = nums;
+      });
+      return out;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return clone(defaultState);
+        const parsed = JSON.parse(raw);
+        const base = clone(defaultState);
+        return {
+          profile: Object.assign({}, base.profile, parsed.profile || {}),
+          dutyDay: normalizeDutyDay(parsed.dutyDay),
+          breakNote: typeof parsed.breakNote === "string" ? parsed.breakNote : base.breakNote,
+          bells: Array.isArray(parsed.bells) && parsed.bells.length ? parsed.bells : base.bells,
+          schedule: parsed.schedule ? normalizeSchedule(parsed.schedule) : base.schedule,
+          grades: normalizeGrades(parsed.grades),
+          absences: normalizeAbsences(parsed.absences)
+        };
+      } catch (err) {
+        return clone(defaultState);
+      }
+    }
+
+    let state = loadState();
+    const initDay = new Date().getDay();
+    let selectedDay = initDay >= 1 && initDay <= 5 ? initDay - 1 : 0;
+    let editingDesc = false;
+    let selectedGradeType = "Ответ";
+    let toastTimer = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        alert("Браузер не дал сохранить данные локально.");
+      }
+    }
+
+    function esc(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function toSeconds(hhmm) {
+      const parts = (hhmm || "00:00").split(":");
+      return (Number(parts[0]) || 0) * 3600 + (Number(parts[1]) || 0) * 60;
+    }
+
+    function formatCountdown(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = s % 60;
+      const pad = (n) => String(n).padStart(2, "0");
+      return h > 0 ? pad(h) + ":" + pad(m) + ":" + pad(r) : pad(m) + ":" + pad(r);
+    }
+
+    function getTodayIndex() {
+      const d = new Date().getDay();
+      return d >= 1 && d <= 5 ? d - 1 : -1;
+    }
+
+    function getLesson(dayIdx, num) {
+      const arr = state.schedule[dayIdx] || [];
+      return arr.find((l) => Number(l.num) === Number(num)) || null;
+    }
+
+    function isLessonAbsent(dateKey, num) {
+      const arr = state.absences[dateKey] || [];
+      return arr.includes(Number(num));
+    }
+
+    function toggleLessonAbsent(dateKey, num) {
+      const n = Number(num);
+      const arr = (state.absences[dateKey] || []).slice();
+      const idx = arr.indexOf(n);
+      if (idx >= 0) {
+        arr.splice(idx, 1);
+      } else {
+        arr.push(n);
+        arr.sort((a, b) => a - b);
+      }
+      if (arr.length) {
+        state.absences[dateKey] = arr;
+      } else {
+        delete state.absences[dateKey];
+      }
+      saveState();
+      renderTodaySection();
+      renderProfileAbsences();
+      showToast(idx >= 0 ? "Урок №" + n + ": отметка снята" : "Урок №" + n + " отмечен как пропуск");
+    }
+
+    function toggleWholeDayAbsent(dayIdx) {
+      const dateKey = getTodayDateKey();
+      const lessons = (state.schedule[dayIdx] || []).map((l) => Number(l.num));
+      if (!lessons.length) {
+        showToast("На сегодня нет уроков для отметки");
+        return;
+      }
+      const current = state.absences[dateKey] || [];
+      const allMarked = lessons.every((n) => current.includes(n));
+      if (allMarked) {
+        delete state.absences[dateKey];
+        showToast("Пропуск дня снят");
+      } else {
+        state.absences[dateKey] = Array.from(new Set(lessons)).sort((a, b) => a - b);
+        showToast("Весь день отмечен как пропуск");
+      }
+      saveState();
+      renderTodaySection();
+      renderProfileAbsences();
+    }
+
+    function getNextLessonText(dayIdx, bells, currentIndex) {
+      const next = bells[currentIndex + 1];
+      if (!next) return "Дальше: уроки закончились";
+      const nextLesson = getLesson(dayIdx, next.num);
+      const parts = [nextLesson ? nextLesson.subject : "Урок №" + next.num, next.start];
+      if (nextLesson && nextLesson.room) parts.push(nextLesson.room);
+      return "Дальше: " + parts.join(" • ");
+    }
+
+    function getStatus() {
+      const now = new Date();
+      const dow = now.getDay();
+      const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+      const dayIdx = getTodayIndex();
+      const bells = state.bells.slice().sort((a, b) => Number(a.num) - Number(b.num));
+
+      if (dow === 6 || dow === 0) {
+        return {
+          mode: "idle",
+          weekend: true,
+          title: dow === 6 ? "Суббота" : "Воскресенье",
+          sub: "Выходной — сегодня уроков нет",
+          note: state.profile.bio
+        };
+      }
+
+      for (let i = 0; i < bells.length; i++) {
+        const b = bells[i];
+        const start = toSeconds(b.start);
+        const end = toSeconds(b.end);
+        const lesson = getLesson(dayIdx, b.num);
+
+        if (nowSec >= start && nowSec < end) {
+          return {
+            mode: "lesson",
+            dayIdx: dayIdx,
+            num: Number(b.num),
+            remaining: end - nowSec,
+            progress: ((nowSec - start) / Math.max(1, end - start)) * 100,
+            title: lesson ? lesson.subject : "Урок №" + b.num,
+            sub: b.start + "–" + b.end + (lesson && lesson.room ? " • " + lesson.room : ""),
+            nextText: getNextLessonText(dayIdx, bells, i),
+            note: lesson ? lesson.desc : state.breakNote
+          };
+        }
+
+        const next = bells[i + 1];
+        if (next) {
+          const nextStart = toSeconds(next.start);
+          if (nowSec >= end && nowSec < nextStart) {
+            const nextLesson = getLesson(dayIdx, next.num);
+            return {
+              mode: "break",
+              dayIdx: dayIdx,
+              prevLessonSubject: lesson ? lesson.subject : null,
+              remaining: nextStart - nowSec,
+              progress: ((nowSec - end) / Math.max(1, nextStart - end)) * 100,
+              title: "Перемена",
+              sub: "Дальше: " + (nextLesson ? nextLesson.subject : "Урок №" + next.num) + " в " + next.start,
+              note: nextLesson && nextLesson.desc ? nextLesson.desc : state.breakNote,
+              targetLessonNum: nextLesson ? Number(next.num) : null
+            };
+          }
+        }
+      }
+
+      const first = bells[0];
+      if (first && nowSec < toSeconds(first.start)) {
+        const start = toSeconds(first.start);
+        const firstLesson = getLesson(dayIdx, first.num);
+        return {
+          mode: "idle",
+          dayIdx: dayIdx,
+          remaining: start - nowSec,
+          progress: 0,
+          title: "До первого урока",
+          sub: (firstLesson ? firstLesson.subject : "Урок №" + first.num) + " начнётся в " + first.start,
+          note: firstLesson && firstLesson.desc ? firstLesson.desc : state.breakNote,
+          targetLessonNum: firstLesson ? Number(first.num) : null
+        };
+      }
+
+      return {
+        mode: "idle",
+        dayIdx: dayIdx,
+        title: "Уроки закончились",
+        sub: FULL_DAYS[dayIdx],
+        note: state.profile.bio
+      };
+    }
+
+    function addGrade(subject, value, type) {
+      const subj = String(subject || "").trim();
+      const val = Number(value);
+      if (!subj || ![2, 3, 4, 5].includes(val)) return;
+      state.grades.unshift({
+        id: String(Date.now()) + "-" + Math.floor(Math.random() * 10000),
+        subject: subj,
+        value: val,
+        type: type === "ДЗ" ? "ДЗ" : "Ответ",
+        date: getTodayDateKey()
+      });
+      saveState();
+      renderProfileGrades();
+      showToast("Оценка " + val + " (" + (type === "ДЗ" ? "ДЗ" : "Ответ") + ") • " + subj);
+    }
+
+    function renderSelectors() {
+      const qDay = document.getElementById("qDay");
+      const savedDay = qDay.value !== "" ? qDay.value : String(selectedDay);
+      qDay.innerHTML = FULL_DAYS.map((d, i) => `<option value="${i}">${d}</option>`).join("");
+      qDay.value = Number(savedDay) <= 4 ? savedDay : "0";
+
+      const qNum = document.getElementById("qNum");
+      const savedNum = qNum.value !== "" ? qNum.value : "1";
+      const bells = state.bells.slice().sort((a, b) => Number(a.num) - Number(b.num));
+      qNum.innerHTML = bells
+        .map((b) => `<option value="${b.num}">${b.num} урок (${b.start}–${b.end})</option>`)
+        .join("");
+      const hasNum = Array.from(qNum.options).some((o) => o.value === savedNum);
+      if (hasNum) qNum.value = savedNum;
+
+      document.getElementById("quickDayHint").textContent = DAYS[Number(qDay.value)] || "Пн";
+
+      const subjectSet = new Set();
+      for (let i = 0; i < 5; i++) {
+        (state.schedule[i] || []).forEach((l) => {
+          if (l.subject) subjectSet.add(l.subject.trim());
+        });
+      }
+      state.grades.forEach((g) => {
+        if (g.subject) subjectSet.add(g.subject.trim());
+      });
+      document.getElementById("subjectSuggestions").innerHTML = Array.from(subjectSet)
+        .sort((a, b) => a.localeCompare(b, "ru"))
+        .map((s) => `<option value="${esc(s)}"></option>`)
+        .join("");
+    }
+
+    function getDutyBadgeHtml() {
+      const today = getTodayIndex();
+      if (state.dutyDay === null) {
+        return `<button type="button" class="duty-pill" id="dutyPillBtn">Выбрать день дежурства</button>`;
+      }
+      if (today === state.dutyDay) {
+        return `<button type="button" class="duty-pill today" id="dutyPillBtn">Сегодня твоё дежурство</button>`;
+      }
+      return `<button type="button" class="duty-pill" id="dutyPillBtn">Дежурство: ${DAYS[state.dutyDay]}</button>`;
+    }
+
+    function renderHero() {
+      if (editingDesc) return;
+      const st = getStatus();
+      const card = document.getElementById("heroCard");
+      const badgeClass = st.mode === "lesson" ? "lesson" : st.mode === "break" ? "break" : "idle";
+      const badgeText =
+        st.mode === "lesson"
+          ? "Сейчас идёт урок"
+          : st.mode === "break"
+          ? "Сейчас перемена"
+          : st.weekend
+          ? "Выходной"
+          : "Вне расписания";
+      const timerLabel =
+        st.mode === "lesson"
+          ? "До конца урока"
+          : st.mode === "break"
+          ? "До конца перемены"
+          : st.remaining != null
+          ? "До начала"
+          : "";
+
+      const pct = Math.min(100, Math.max(0, st.progress || 0)).toFixed(1);
+      const timerBlock =
+        st.remaining != null
+          ? `<div class="timer-row">
+               <div class="timer">${formatCountdown(st.remaining)}</div>
+               <div class="timer-label">${timerLabel}</div>
+             </div>
+             <div class="progress">
+               <div class="progress-fill" style="width:${pct}%"></div>
+             </div>`
+          : "";
+
+      const nextLineBlock =
+        st.mode === "lesson" && st.nextText
+          ? `<p class="next-line">${esc(st.nextText)}</p>`
+          : "";
+
+      const postLessonGradeBlock =
+        st.mode === "break" && st.prevLessonSubject
+          ? `<div class="grade-prompt">
+               <div class="grade-prompt-title">Поставить оценку за «${esc(st.prevLessonSubject)}»</div>
+               <div class="quick-grade-row" style="margin-top:0;">
+                 <div class="grade-type-toggle">
+                   <button type="button" class="${selectedGradeType === "Ответ" ? "active" : ""}" data-hero-type="Ответ">Ответ</button>
+                   <button type="button" class="${selectedGradeType === "ДЗ" ? "active" : ""}" data-hero-type="ДЗ">ДЗ</button>
+                 </div>
+                 <button type="button" class="grade-chip g5" data-hero-grade="5">5</button>
+                 <button type="button" class="grade-chip g4" data-hero-grade="4">4</button>
+                 <button type="button" class="grade-chip g3" data-hero-grade="3">3</button>
+                 <button type="button" class="grade-chip g2" data-hero-grade="2">2</button>
+               </div>
+             </div>`
+          : "";
+
+      card.innerHTML =
+        `<div class="hero-top-row">` +
+          `<div class="badge ${badgeClass}">${badgeText}</div>` +
+          getDutyBadgeHtml() +
+        `</div>` +
+        `<h2 class="hero-title">${esc(st.title)}</h2>` +
+        `<p class="hero-sub">${esc(st.sub)}</p>` +
+        timerBlock +
+        nextLineBlock +
+        `<div class="desc-box">` +
+          `<div class="desc-head">` +
+            `<span>Описание</span>` +
+            `<button type="button" class="btn-soft" id="editHeroDescBtn">Изменить</button>` +
+          `</div>` +
+          `<p class="desc-text">${esc(st.note || "Описания пока нет — нажми «Изменить».")}</p>` +
+        `</div>` +
+        postLessonGradeBlock;
+
+      document.getElementById("dutyPillBtn").onclick = () => {
+        switchTab("profile");
+        document.getElementById("pDutyDay").focus();
+      };
+
+      card.querySelectorAll("[data-hero-type]").forEach((btn) => {
+        btn.onclick = () => {
+          selectedGradeType = btn.dataset.heroType;
+          renderHero();
+        };
+      });
+
+      card.querySelectorAll("[data-hero-grade]").forEach((btn) => {
+        btn.onclick = () => {
+          addGrade(st.prevLessonSubject, btn.dataset.heroGrade, selectedGradeType);
+        };
+      });
+
+      document.getElementById("editHeroDescBtn").onclick = () => {
+        editingDesc = true;
+        const box = card.querySelector(".desc-box");
+        box.innerHTML =
+          `<div class="desc-head"><span>Редактирование описания</span></div>` +
+          `<textarea id="heroDescInput">${esc(st.note || "")}</textarea>` +
+          `<div class="row-btns">` +
+            `<button type="button" class="btn-primary" id="saveHeroDescBtn">Сохранить</button>` +
+            `<button type="button" class="btn-soft" id="cancelHeroDescBtn">Отмена</button>` +
+          `</div>`;
+
+        document.getElementById("saveHeroDescBtn").onclick = () => {
+          const val = document.getElementById("heroDescInput").value.trim();
+          if (st.mode === "lesson" && st.dayIdx != null) {
+            const lesson = getLesson(st.dayIdx, st.num);
+            if (lesson) {
+              lesson.desc = val;
+            } else {
+              state.schedule[st.dayIdx] = state.schedule[st.dayIdx] || [];
+              state.schedule[st.dayIdx].push({
+                num: st.num,
+                subject: "Урок №" + st.num,
+                room: "",
+                desc: val
+              });
+            }
+          } else if (st.targetLessonNum && st.dayIdx != null) {
+            const target = getLesson(st.dayIdx, st.targetLessonNum);
+            if (target) target.desc = val;
+            else state.breakNote = val;
+          } else if (st.mode === "break") {
+            state.breakNote = val;
+          } else {
+            state.profile.bio = val;
+          }
+          saveState();
+          editingDesc = false;
+          renderAll();
+        };
+
+        document.getElementById("cancelHeroDescBtn").onclick = () => {
+          editingDesc = false;
+          renderHero();
+        };
+      };
+    }
+
+    function renderLessonList(container, dayIdx, highlightNum, allowGrade, allowAbsence) {
+      const items = (state.schedule[dayIdx] || []).slice().sort((a, b) => Number(a.num) - Number(b.num));
+      if (!items.length) {
+        container.innerHTML = `<div class="empty">На этот день уроков пока нет. Добавь их через форму на главной.</div>`;
+        return;
+      }
+
+      const todayKey = getTodayDateKey();
+
+      container.innerHTML = items
+        .map((item, idx) => {
+          const bell = state.bells.find((b) => Number(b.num) === Number(item.num));
+          const time = bell ? bell.start + "–" + bell.end : "без времени";
+          const isNow = highlightNum != null && Number(highlightNum) === Number(item.num);
+          const isAbsent = allowAbsence && isLessonAbsent(todayKey, item.num);
+          const descHtml = item.desc ? `<p class="item-desc">${esc(item.desc)}</p>` : "";
+          const absentBadge = isAbsent ? `<span class="absent-tag">Пропуск</span>` : "";
+          const absentBtn = allowAbsence
+            ? `<button type="button" class="btn-absent ${isAbsent ? "active" : ""}" data-absent="${item.num}">${isAbsent ? "Был" : "Не был"}</button>`
+            : "";
+
+          const gradeRow = allowGrade
+            ? `<div class="quick-grade-row">` +
+                `<div class="grade-type-toggle">` +
+                  `<button type="button" class="${selectedGradeType === "Ответ" ? "active" : ""}" data-list-type="Ответ">Ответ</button>` +
+                  `<button type="button" class="${selectedGradeType === "ДЗ" ? "active" : ""}" data-list-type="ДЗ">ДЗ</button>` +
+                `</div>` +
+                `<button type="button" class="grade-chip g5" data-subj="${esc(item.subject)}" data-grade="5">5</button>` +
+                `<button type="button" class="grade-chip g4" data-subj="${esc(item.subject)}" data-grade="4">4</button>` +
+                `<button type="button" class="grade-chip g3" data-subj="${esc(item.subject)}" data-grade="3">3</button>` +
+                `<button type="button" class="grade-chip g2" data-subj="${esc(item.subject)}" data-grade="2">2</button>` +
+              `</div>`
+            : "";
+
+          const delay = Math.min(idx * 35, 210);
+          return (
+            `<div class="item ${isNow ? "now" : ""} ${isAbsent ? "absent" : ""}" style="animation-delay:${delay}ms;">` +
+              `<div class="item-left">` +
+                `<div class="num">${item.num}</div>` +
+                `<div style="min-width:0;flex:1;">` +
+                  `<div class="item-title">${esc(item.subject)}${absentBadge}</div>` +
+                  `<div class="item-meta">${time}${item.room ? " • " + esc(item.room) : ""}</div>` +
+                  descHtml +
+                  gradeRow +
+                `</div>` +
+              `</div>` +
+              `<div class="item-actions">` +
+                absentBtn +
+                `<button type="button" class="btn-soft" data-edit="${dayIdx}:${item.num}">Изм.</button>` +
+                `<button type="button" class="btn-danger" data-del="${dayIdx}:${item.num}">×</button>` +
+              `</div>` +
+            `</div>`
+          );
+        })
+        .join("");
+
+      container.querySelectorAll("[data-absent]").forEach((btn) => {
+        btn.onclick = () => {
+          toggleLessonAbsent(todayKey, btn.dataset.absent);
+        };
+      });
+
+      container.querySelectorAll("[data-list-type]").forEach((btn) => {
+        btn.onclick = () => {
+          selectedGradeType = btn.dataset.listType;
+          renderLessonList(container, dayIdx, highlightNum, allowGrade, allowAbsence);
+          renderHero();
+        };
+      });
+
+      container.querySelectorAll("[data-grade]").forEach((btn) => {
+        btn.onclick = () => {
+          addGrade(btn.dataset.subj, btn.dataset.grade, selectedGradeType);
+        };
+      });
+
+      container.querySelectorAll("[data-del]").forEach((btn) => {
+        btn.onclick = () => {
+          const parts = btn.dataset.del.split(":").map(Number);
+          const d = parts[0];
+          const n = parts[1];
+          state.schedule[d] = (state.schedule[d] || []).filter((l) => Number(l.num) !== n);
+          saveState();
+          renderAll();
+        };
+      });
+
+      container.querySelectorAll("[data-edit]").forEach((btn) => {
+        btn.onclick = () => {
+          const parts = btn.dataset.edit.split(":").map(Number);
+          const d = parts[0];
+          const n = parts[1];
+          const lesson = getLesson(d, n);
+          if (!lesson) return;
+          document.getElementById("qDay").value = String(d);
+          document.getElementById("qNum").value = String(n);
+          document.getElementById("qSubject").value = lesson.subject;
+          document.getElementById("qRoom").value = lesson.room || "";
+          document.getElementById("qDesc").value = lesson.desc || "";
+          document.getElementById("quickDayHint").textContent = DAYS[d];
+          switchTab("home");
+          window.scrollTo({ top: 180, behavior: "smooth" });
+        };
+      });
+    }
+
+    function renderTodaySection() {
+      const today = getTodayIndex();
+      const showDay = today === -1 ? 0 : today;
+      const st = getStatus();
+      document.getElementById("todayTitle").textContent =
+        today === -1 ? "Расписание на понедельник" : "Уроки на сегодня (" + FULL_DAYS[today] + ")";
+
+      const dayAbsentBtn = document.getElementById("toggleDayAbsentBtn");
+      if (today === -1) {
+        dayAbsentBtn.classList.add("hidden");
+      } else {
+        dayAbsentBtn.classList.remove("hidden");
+        const lessons = (state.schedule[today] || []).map((l) => Number(l.num));
+        const todayAbs = state.absences[getTodayDateKey()] || [];
+        const allMarked = lessons.length > 0 && lessons.every((n) => todayAbs.includes(n));
+        dayAbsentBtn.classList.toggle("active", allMarked);
+        dayAbsentBtn.textContent = allMarked ? "Отменить пропуск дня" : "Не был в школе";
+        dayAbsentBtn.onclick = () => toggleWholeDayAbsent(today);
+      }
+
+      renderLessonList(
+        document.getElementById("todayList"),
+        showDay,
+        st.mode === "lesson" ? st.num : null,
+        today !== -1,
+        today !== -1
+      );
+    }
+
+    function renderWeek() {
+      const tabs = document.getElementById("dayTabs");
+      tabs.innerHTML = DAYS.map(
+        (d, i) => `<button type="button" class="day-btn ${i === selectedDay ? "active" : ""}" data-day="${i}">${d}</button>`
+      ).join("");
+      tabs.querySelectorAll("[data-day]").forEach((btn) => {
+        btn.onclick = () => {
+          selectedDay = Number(btn.dataset.day);
+          renderWeek();
+        };
+      });
+
+      const targetSelect = document.getElementById("copyTargetDay");
+      const options = [];
+      for (let i = 0; i < 5; i++) {
+        if (i !== selectedDay) {
+          options.push(`<option value="${i}">В ${FULL_DAYS[i].toLowerCase()}</option>`);
+        }
+      }
+      options.push(`<option value="all">Во все будни (Пн–Пт)</option>`);
+      targetSelect.innerHTML = options.join("");
+
+      renderLessonList(document.getElementById("weekList"), selectedDay, null, false, false);
+    }
+
+    function renderBells() {
+      const list = document.getElementById("bellsList");
+      state.bells.sort((a, b) => Number(a.num) - Number(b.num));
+      list.innerHTML = state.bells
+        .map(
+          (b, idx) =>
+            `<div class="bell-row">` +
+              `<div class="num">${b.num}</div>` +
+              `<input type="time" value="${b.start}" data-bell="${idx}:start" />` +
+              `<input type="time" value="${b.end}" data-bell="${idx}:end" />` +
+              `<button type="button" class="btn-danger" data-bell-del="${idx}">×</button>` +
+            `</div>`
+        )
+        .join("");
+
+      list.querySelectorAll("[data-bell]").forEach((inp) => {
+        inp.onchange = () => {
+          const parts = inp.dataset.bell.split(":");
+          state.bells[Number(parts[0])][parts[1]] = inp.value;
+          saveState();
+          renderSelectors();
+          renderHero();
+        };
+      });
+
+      list.querySelectorAll("[data-bell-del]").forEach((btn) => {
+        btn.onclick = () => {
+          if (state.bells.length <= 1) return;
+          state.bells.splice(Number(btn.dataset.bellDel), 1);
+          state.bells.forEach((b, i) => {
+            b.num = i + 1;
+          });
+          saveState();
+          renderAll();
+        };
+      });
+    }
+
+    function updateProfileHeader() {
+      const p = state.profile;
+      const letter = (p.name || "У").trim().charAt(0).toUpperCase() || "У";
+      document.getElementById("avatarLetter").textContent = letter;
+      document.getElementById("profileDisplayName").textContent = p.name || "Ученик";
+      document.getElementById("profileDisplayMeta").textContent =
+        [p.grade, p.school].filter(Boolean).join(" • ") || "Укажи класс и школу ниже";
+    }
+
+    function renderProfileAbsences() {
+      const absences = state.absences || {};
+      const dateKeys = Object.keys(absences).sort((a, b) => b.localeCompare(a));
+      const totalDays = dateKeys.length;
+      const totalLessons = dateKeys.reduce((acc, k) => acc + absences[k].length, 0);
+
+      document.getElementById("absencesSummary").innerHTML =
+        `<div class="stat-box danger-tint"><div class="stat-val">${totalLessons}</div><div class="stat-lbl">Пропущено уроков</div></div>` +
+        `<div class="stat-box danger-tint"><div class="stat-val">${totalDays}</div><div class="stat-lbl">Дней с пропусками</div></div>`;
+
+      const listEl = document.getElementById("absencesList");
+      if (!dateKeys.length) {
+        listEl.innerHTML = `<div class="empty">Пропусков пока нет.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = dateKeys
+        .slice(0, 12)
+        .map((dateKey) => {
+          const nums = absences[dateKey].slice().sort((a, b) => a - b);
+          return (
+            `<div class="item" style="align-items:center;padding:8px 10px;">` +
+              `<div style="min-width:0;">` +
+                `<div class="item-title" style="font-size:14px;">${esc(dateKey)}</div>` +
+                `<div class="item-meta">Уроки: ${nums.join(", ")}</div>` +
+              `</div>` +
+              `<button type="button" class="btn-danger" data-abs-date-del="${esc(dateKey)}">×</button>` +
+            `</div>`
+          );
+        })
+        .join("");
+
+      listEl.querySelectorAll("[data-abs-date-del]").forEach((btn) => {
+        btn.onclick = () => {
+          delete state.absences[btn.dataset.absDateDel];
+          saveState();
+          renderTodaySection();
+          renderProfileAbsences();
+          showToast("Запись о пропуске удалена");
+        };
+      });
+    }
+
+    function renderProfileGrades() {
+      const grades = state.grades || [];
+      const summaryEl = document.getElementById("gradesSummary");
+      const tableWrap = document.getElementById("gradesTableWrap");
+      const recentEl = document.getElementById("recentGradesList");
+
+      const totalCount = grades.length;
+      const totalSum = grades.reduce((acc, g) => acc + Number(g.value), 0);
+      const overallAvg = totalCount ? (totalSum / totalCount).toFixed(2) : "—";
+
+      const bySubject = {};
+      grades.forEach((g) => {
+        const key = g.subject.trim();
+        if (!bySubject[key]) bySubject[key] = [];
+        bySubject[key].push(g);
+      });
+      const subjects = Object.keys(bySubject).sort((a, b) => a.localeCompare(b, "ru"));
+
+      summaryEl.innerHTML =
+        `<div class="stat-box"><div class="stat-val">${overallAvg}</div><div class="stat-lbl">Общий средний</div></div>` +
+        `<div class="stat-box"><div class="stat-val">${totalCount}</div><div class="stat-lbl">Всего оценок</div></div>` +
+        `<div class="stat-box"><div class="stat-val">${subjects.length}</div><div class="stat-lbl">Предметов</div></div>`;
+
+      if (!subjects.length) {
+        tableWrap.innerHTML = `<div class="empty">Оценок пока нет. Ставь их после урока на главной или добавь вручную выше.</div>`;
+        recentEl.innerHTML = "";
+        return;
+      }
+
+      const rowsHtml = subjects
+        .map((subj) => {
+          const arr = bySubject[subj];
+          const avg = (arr.reduce((acc, g) => acc + Number(g.value), 0) / arr.length).toFixed(2);
+          const pills = arr
+            .slice()
+            .reverse()
+            .map((g) => `<span class="grade-pill g${g.value}" title="${esc(g.type)} • ${esc(g.date)}">${g.value}</span>`)
+            .join("");
+          return (
+            `<tr>` +
+              `<td><strong>${esc(subj)}</strong></td>` +
+              `<td>${pills}</td>` +
+              `<td class="num-cell">${arr.length}</td>` +
+              `<td class="num-cell"><strong>${avg}</strong></td>` +
+            `</tr>`
+          );
+        })
+        .join("");
+
+      tableWrap.innerHTML =
+        `<table>` +
+          `<thead><tr><th>Предмет</th><th>Оценки</th><th style="text-align:center;">Шт.</th><th style="text-align:center;">Ср. балл</th></tr></thead>` +
+          `<tbody>${rowsHtml}</tbody>` +
+        `</table>`;
+
+      recentEl.innerHTML = grades
+        .slice(0, 12)
+        .map(
+          (g) =>
+            `<div class="item" style="align-items:center;padding:8px 10px;">` +
+              `<div class="item-left" style="align-items:center;">` +
+                `<div class="grade-pill g${g.value}" style="font-size:14px;padding:4px 9px;">${g.value}</div>` +
+                `<div style="min-width:0;">` +
+                  `<div class="item-title" style="font-size:14px;">${esc(g.subject)}</div>` +
+                  `<div class="item-meta">${esc(g.type)} • ${esc(g.date)}</div>` +
+                `</div>` +
+              `</div>` +
+              `<button type="button" class="btn-danger" data-grade-del="${esc(g.id)}">×</button>` +
+            `</div>`
+        )
+        .join("");
+
+      recentEl.querySelectorAll("[data-grade-del]").forEach((btn) => {
+        btn.onclick = () => {
+          const id = btn.dataset.gradeDel;
+          state.grades = state.grades.filter((g) => g.id !== id);
+          saveState();
+          renderProfileGrades();
+        };
+      });
+    }
+
+    function renderProfile() {
+      const p = state.profile;
+      updateProfileHeader();
+      document.getElementById("pName").value = p.name || "";
+      document.getElementById("pClass").value = p.grade || "";
+      document.getElementById("pSchool").value = p.school || "";
+      document.getElementById("pDutyDay").value = state.dutyDay === null ? "" : String(state.dutyDay);
+      document.getElementById("pBio").value = p.bio || "";
+      renderProfileAbsences();
+      renderProfileGrades();
+    }
+
+    function renderAll() {
+      renderSelectors();
+      renderHero();
+      renderTodaySection();
+      renderWeek();
+      renderBells();
+      renderProfile();
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+      const target = document.getElementById("screen-" + tab);
+      void target.offsetWidth;
+      target.classList.add("active");
+      document.querySelectorAll(".nav button").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+      document.getElementById("pageTitle").textContent = TITLES[tab];
+    }
+
+    document.querySelectorAll(".nav button").forEach((btn) => {
+      btn.onclick = () => switchTab(btn.dataset.tab);
+    });
+
+    document.getElementById("qDay").onchange = (e) => {
+      document.getElementById("quickDayHint").textContent = DAYS[Number(e.target.value)] || "Пн";
+    };
+
+    document.getElementById("quickForm").onsubmit = (e) => {
+      e.preventDefault();
+      const day = Number(document.getElementById("qDay").value);
+      const num = Number(document.getElementById("qNum").value);
+      const subject = document.getElementById("qSubject").value.trim();
+      const room = document.getElementById("qRoom").value.trim();
+      const desc = document.getElementById("qDesc").value.trim();
+      if (!subject) return;
+
+      state.schedule[day] = (state.schedule[day] || []).filter((l) => Number(l.num) !== num);
+      state.schedule[day].push({ num: num, subject: subject, room: room, desc: desc });
+      selectedDay = day;
+      saveState();
+      e.target.reset();
+      document.getElementById("qDay").value = String(day);
+      document.getElementById("qNum").value = String(num);
+      renderAll();
+      showToast("Урок сохранён");
+    };
+
+    document.getElementById("copyDayBtn").onclick = () => {
+      const target = document.getElementById("copyTargetDay").value;
+      const sourceLessons = clone(state.schedule[selectedDay] || []);
+      if (!sourceLessons.length) {
+        showToast("Сначала добавь уроки в этот день");
+        return;
+      }
+      if (target === "all") {
+        for (let i = 0; i < 5; i++) {
+          if (i !== selectedDay) state.schedule[i] = clone(sourceLessons);
+        }
+        saveState();
+        renderAll();
+        showToast("Скопировано на Пн–Пт");
+      } else {
+        const idx = Number(target);
+        state.schedule[idx] = clone(sourceLessons);
+        selectedDay = idx;
+        saveState();
+        renderAll();
+        showToast("Скопировано в " + FULL_DAYS[idx].toLowerCase());
+      }
+    };
+
+    document.getElementById("clearDayBtn").onclick = () => {
+      if (!(state.schedule[selectedDay] || []).length) return;
+      state.schedule[selectedDay] = [];
+      saveState();
+      renderAll();
+      showToast(FULL_DAYS[selectedDay] + " очищен");
+    };
+
+    document.querySelectorAll("[data-manual-grade]").forEach((btn) => {
+      btn.onclick = () => {
+        const subj = document.getElementById("gSubject").value.trim();
+        const type = document.getElementById("gType").value;
+        if (!subj) {
+          document.getElementById("gSubject").focus();
+          showToast("Сначала впиши предмет");
+          return;
+        }
+        addGrade(subj, btn.dataset.manualGrade, type);
+      };
+    });
+
+    document.getElementById("addBellBtn").onclick = () => {
+      const nextNum = state.bells.length + 1;
+      state.bells.push({ num: nextNum, start: "15:15", end: "16:00" });
+      saveState();
+      renderAll();
+    };
+
+    ["pName", "pClass", "pSchool", "pBio"].forEach((id) => {
+      document.getElementById(id).oninput = () => {
+        state.profile.name = document.getElementById("pName").value;
+        state.profile.grade = document.getElementById("pClass").value;
+        state.profile.school = document.getElementById("pSchool").value;
+        state.profile.bio = document.getElementById("pBio").value;
+        saveState();
+        updateProfileHeader();
+      };
+    });
+
+    document.getElementById("pDutyDay").onchange = (e) => {
+      state.dutyDay = normalizeDutyDay(e.target.value);
+      saveState();
+      renderHero();
+    };
+
+    document.getElementById("exportBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "school-schedule-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    document.getElementById("importBtn").onclick = () => {
+      document.getElementById("importFile").click();
+    };
+
+    document.getElementById("importFile").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          const base = clone(defaultState);
+          state = {
+            profile: Object.assign({}, base.profile, imported.profile || {}),
+            dutyDay: normalizeDutyDay(imported.dutyDay),
+            breakNote: typeof imported.breakNote === "string" ? imported.breakNote : base.breakNote,
+            bells: Array.isArray(imported.bells) && imported.bells.length ? imported.bells : base.bells,
+            schedule: imported.schedule ? normalizeSchedule(imported.schedule) : base.schedule,
+            grades: normalizeGrades(imported.grades),
+            absences: normalizeAbsences(imported.absences)
+          };
+          saveState();
+          renderAll();
+          showToast("Бэкап загружен");
+        } catch (err) {
+          alert("Не удалось прочитать JSON-файл.");
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    function tick() {
+      const now = new Date();
+      document.getElementById("liveClock").textContent = now.toLocaleTimeString("ru-RU");
+      renderHero();
+    }
+
+    renderAll();
+    tick();
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>
